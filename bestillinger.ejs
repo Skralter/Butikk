@@ -1,0 +1,14 @@
+<header class="topbar">
+  <a href="/" class="brand"><span class="brand-mark"></span>Basar</a>
+  <% if (typeof navn !== 'undefined') { %>
+    <nav class="topbar-nav">
+      <span class="topbar-user">Hei, <%= navn %></span>
+      <% if (typeof erAdmin !== 'undefined' && erAdmin) { %>
+        <a href="/admin" class="btn btn-ghost btn-sm">Admin</a>
+      <% } %>
+      <form method="POST" action="/logout" class="inline-form">
+        <button type="submit" class="btn btn-ghost btn-sm">Logg ut</button>
+      </form>
+    </nav>
+  <% } %>
+</header>

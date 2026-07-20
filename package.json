@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<html lang="no">
+<head><%- include('partials/head', { title: 'Venter godkjenning' }) %></head>
+<body>
+  <div class="center-page">
+    <div class="card card-auth">
+      <p class="eyebrow">Nesten i mål</p>
+      <h1>Takk for registreringen!</h1>
+      <p>Kontoen din venter på godkjenning fra administrator. Du får en e-post når den er godkjent.</p>
+      <a href="/login" class="link">Tilbake til innlogging</a>
+    </div>
+  </div>
+</body>
+</html>

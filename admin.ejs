@@ -1,0 +1,48 @@
+const nodemailer = require('nodemailer');
+
+const transporter = nodemailer.createTransport({
+  host: process.env.SMTP_HOST,
+  port: Number(process.env.SMTP_PORT || 587),
+  secure: false,
+  auth: {
+    user: process.env.SMTP_USER,
+    pass: process.env.SMTP_PASS
+  }
+});
+
+async function sendMail({ to, subject, html }) {
+  // Faller tilbake til konsoll-logging hvis SMTP ikke er satt opp ennå,
+  // slik at man kan teste flyten lokalt uten e-postkonto.
+  if (!process.env.SMTP_HOST || process.env.SMTP_HOST === 'smtp.eksempel.no') {
+    console.log('--- [E-POST SIMULERT] ---');
+    console.log('Til:', to);
+    console.log('Emne:', subject);
+    console.log(html);
+    console.log('-------------------------');
+    return;
+  }
+  await transporter.sendMail({ from: process.env.SMTP_FROM, to, subject, html });
+}
+
+function sendGodkjenningsepost(user) {
+  const url = `${process.env.APP_URL}/admin/godkjenn/${user.godkjenn_token}`;
+  const avslaaUrl = `${process.env.APP_URL}/admin/avslaa/${user.godkjenn_token}`;
+  return sendMail({
+    to: process.env.ADMIN_EMAIL,
+    subject: `Ny registrering: ${user.navn}`,
+    html: `
+      <p>${user.navn} (${user.epost}) har registrert seg og venter godkjenning.</p>
+      <p><a href="${url}">Godkjenn bruker</a> | <a href="${avslaaUrl}">Avslå bruker</a></p>
+    `
+  });
+}
+
+function sendGodkjentBekreftelse(user) {
+  return sendMail({
+    to: user.epost,
+    subject: 'Kontoen din er godkjent',
+    html: `<p>Hei ${user.navn}, kontoen din er godkjent. Du kan nå logge inn: <a href="${process.env.APP_URL}/login">${process.env.APP_URL}/login</a></p>`
+  });
+}
+
+module.exports = { sendGodkjenningsepost, sendGodkjentBekreftelse };

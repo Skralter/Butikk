@@ -1,0 +1,13 @@
+function kreverInnlogging(req, res, next) {
+  if (!req.session.userId) return res.redirect('/login');
+  next();
+}
+
+function kreverAdmin(req, res, next) {
+  if (!req.session.userId || !req.session.erAdmin) {
+    return res.status(403).send('Ikke tilgang');
+  }
+  next();
+}
+
+module.exports = { kreverInnlogging, kreverAdmin };

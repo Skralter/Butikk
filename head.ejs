@@ -1,0 +1,73 @@
+const express = require('express');
+const db = require('../db');
+const { kreverAdmin } = require('../utils/auth-middleware');
+const { sendGodkjentBekreftelse } = require('../utils/email');
+
+const router = express.Router();
+
+// Godkjenning skjer via lenke i e-post - krever IKKE innlogging,
+// men tokenet fungerer som hemmelig nøkkel. Bytt gjerne til
+// kreverAdmin-beskyttet visning senere hvis ønskelig.
+router.get('/godkjenn/:token', async (req, res) => {
+  const user = db.prepare('SELECT * FROM users WHERE godkjenn_token = ?').get(req.params.token);
+  if (!user) return res.status(404).send('Ugyldig eller brukt lenke.');
+
+  db.prepare(`UPDATE users SET status = 'approved', godkjenn_token = NULL WHERE id = ?`).run(user.id);
+  await sendGodkjentBekreftelse(user);
+  res.send(`<p>${user.navn} er godkjent.</p>`);
+});
+
+router.get('/avslaa/:token', (req, res) => {
+  const user = db.prepare('SELECT * FROM users WHERE godkjenn_token = ?').get(req.params.token);
+  if (!user) return res.status(404).send('Ugyldig eller brukt lenke.');
+
+  db.prepare(`UPDATE users SET status = 'rejected', godkjenn_token = NULL WHERE id = ?`).run(user.id);
+  res.send(`<p>${user.navn} er avslått.</p>`);
+});
+
+// Admin-dashbord for oversikt (krever innlogget admin)
+router.get('/', kreverAdmin, (req, res) => {
+  const ventende = db.prepare(`SELECT * FROM users WHERE status = 'pending'`).all();
+  const varer = db.prepare(`SELECT * FROM varer ORDER BY created_at DESC`).all();
+  res.render('admin', { ventende, varer });
+});
+
+router.post('/varer', kreverAdmin, (req, res) => {
+  const { tittel, beskrivelse, maks_antall_per_person } = req.body;
+  db.prepare(`
+    INSERT INTO varer (tittel, beskrivelse, maks_antall_per_person)
+    VALUES (?, ?, ?)
+  `).run(tittel, beskrivelse || null, maks_antall_per_person || null);
+  res.redirect('/admin');
+});
+
+router.post('/varer/:id/steng', kreverAdmin, (req, res) => {
+  db.prepare(`UPDATE varer SET aktiv = 0 WHERE id = ?`).run(req.params.id);
+  res.redirect('/admin');
+});
+
+// Sletter varen permanent, sammen med alle bestillinger knyttet til den.
+// Bruk "steng" i stedet hvis dere bare vil stoppe nye bestillinger og
+// beholde historikken.
+router.post('/varer/:id/slett', kreverAdmin, (req, res) => {
+  const slett = db.transaction((vareId) => {
+    db.prepare(`DELETE FROM bestillinger WHERE vare_id = ?`).run(vareId);
+    db.prepare(`DELETE FROM varer WHERE id = ?`).run(vareId);
+  });
+  slett(req.params.id);
+  res.redirect('/admin');
+});
+
+router.get('/varer/:id/bestillinger', kreverAdmin, (req, res) => {
+  const vare = db.prepare('SELECT * FROM varer WHERE id = ?').get(req.params.id);
+  const bestillinger = db.prepare(`
+    SELECT b.antall, u.navn, u.epost
+    FROM bestillinger b JOIN users u ON u.id = b.user_id
+    WHERE b.vare_id = ?
+    ORDER BY b.created_at ASC
+  `).all(req.params.id);
+  const totalt = bestillinger.reduce((sum, b) => sum + b.antall, 0);
+  res.render('bestillinger', { vare, bestillinger, totalt });
+});
+
+module.exports = router;

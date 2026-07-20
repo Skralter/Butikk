@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="no">
+<head><%- include('partials/head', { title: 'Admin' }) %></head>
+<body>
+  <div class="page">
+    <%- include('partials/nav', { navn: 'Admin', erAdmin: false }) %>
+
+    <div class="card" style="display:flex; align-items:center; gap:18px;">
+      <div class="stat-badge">
+        <span class="num"><%= ventende.length %></span>
+        <span class="lbl">venter</span>
+      </div>
+      <div>
+        <h1 style="margin-bottom:4px;">Ventende brukere</h1>
+        <p style="margin:0;">Godkjenning skjer via lenke i e-post sendt ved registrering.</p>
+      </div>
+    </div>
+
+    <div class="card">
+      <% if (ventende.length === 0) { %>
+        <p class="empty-note">Ingen ventende registreringer.</p>
+      <% } %>
+      <% ventende.forEach(u => { %>
+        <div class="user-row">
+          <div class="avatar"><%= u.navn.charAt(0).toUpperCase() %></div>
+          <div class="user-info">
+            <div class="user-name"><%= u.navn %></div>
+            <div class="user-email"><%= u.epost %></div>
+          </div>
+        </div>
+      <% }) %>
+    </div>
+
+    <p class="section-title">Opprett ny vare</p>
+    <div class="card">
+      <form method="POST" action="/admin/varer">
+        <input name="tittel" placeholder="Tittel" required>
+        <input name="beskrivelse" placeholder="Beskrivelse (valgfritt)">
+        <input name="maks_antall_per_person" type="number" min="1" placeholder="Maks antall per person (valgfritt)">
+        <button type="submit">Opprett vare</button>
+      </form>
+    </div>
+
+    <p class="section-title">Varer</p>
+    <% if (varer.length === 0) { %>
+      <p class="empty-note">Ingen varer opprettet ennå.</p>
+    <% } %>
+    <% varer.forEach(v => { %>
+      <div class="vare-card">
+        <div class="vare-top">
+          <h2><%= v.tittel %></h2>
+          <% if (v.aktiv) { %>
+            <span class="pill pill-teal">Aktiv</span>
+          <% } else { %>
+            <span class="pill pill-off">Stengt</span>
+          <% } %>
+        </div>
+        <div class="btn-row" style="margin-top:14px;">
+          <a href="/admin/varer/<%= v.id %>/bestillinger" class="btn btn-ghost btn-sm">Se bestillinger</a>
+          <% if (v.aktiv) { %>
+            <form method="POST" action="/admin/varer/<%= v.id %>/steng" class="inline-form">
+              <button type="submit" class="btn btn-ghost btn-sm">Steng</button>
+            </form>
+          <% } %>
+          <form method="POST" action="/admin/varer/<%= v.id %>/slett" class="inline-form"
+                onsubmit="return confirm('Slette «<%= v.tittel %>» permanent? Alle bestillinger på varen forsvinner også.');">
+            <button type="submit" class="btn btn-danger btn-sm">Slett</button>
+          </form>
+        </div>
+      </div>
+    <% }) %>
+  </div>
+</body>
+</html>
